@@ -24,7 +24,15 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/macstayon-guide-turn-on.png" alt="The built-in guide's Turn Stay Awake on step: from the menu, or hold the arrow keys and Space" width="460">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/macstayon-menu-off-dark.png">
+    <img src="docs/media/macstayon-menu-off.png" alt="The MacStayOn menu while off: a navy card reading Normal sleep with a Stay Awake button, then the settings in two groups" width="280">
+  </picture>
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/macstayon-menu-on-dark.png">
+    <img src="docs/media/macstayon-menu-on.png" alt="The MacStayOn menu while on: an amber card reading Staying awake for 1h 12m with a Restore Normal Sleep button" width="280">
+  </picture>
 </p>
 
 ---
@@ -65,6 +73,10 @@ Close the lid and keep working. **Cursor, Claude, builds and other long-running 
    - Click the **moon** in the menu bar, click **Stay Awake**, read the heat note, click **Turn On**, and approve with **Touch ID**.
    - Or hold **← → ↑ ↓ + Space** from any app, then approve with Touch ID.
 4. Close the lid. When you open it again, MacStayOn asks whether to restore normal sleep or stay on.
+
+<p align="center">
+  <img src="docs/media/macstayon-guide-turn-on.png" alt="The built-in guide's Turn Stay Awake on step: from the menu, or hold the arrow keys and Space" width="460">
+</p>
 
 ### Who can use the download
 
