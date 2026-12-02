@@ -39,7 +39,7 @@ Close the lid and keep working. **Cursor, Claude, builds and other long-running 
 
 - **Stay Awake, lid open or closed.** Blocks lid sleep and the screensaver while on, and works on battery without a monitor.
 - **Two ways to turn on.** Use the menu, or hold **← → ↑ ↓ + Space** together from any app. Either way you approve once with **Touch ID** (or your password).
-- **Glow confirmation.** Every time Stay Awake turns on or off, a brass pull chain drops from the menu bar, gets a tug with a click, and a warm glow comes on (or goes out). Then it tucks away. It's a quick sign that it worked, especially from the keyboard, and nothing stays on screen.
+- **Glow confirmation.** Every time Stay Awake turns on or off, a brass pull chain drops from the menu bar, gets a tug, and a warm glow comes on (or goes out). Then it tucks away. It's a quick, silent sign that it worked, especially from the keyboard, and nothing stays on screen.
 - **Built-in guide.** A short walkthrough opens the first time you launch MacStayOn. It covers turning on, the glow, permissions and updates, and you can reopen it any time from **?** in the menu. After each update it shows what's new.
 - **Permissions, explained.** The guide lists everything MacStayOn may ask for, says why, shows whether each one is set up, and has a button to fix any that isn't.
 - **Automatic updates that never interrupt.** New versions download in the background and install **only while Stay Awake is off**. Then MacStayOn reopens with what's new.
