@@ -11,20 +11,20 @@ final class LampOverlayTests: XCTestCase {
     }
 
     private var defaults: UserDefaults!
-    private var suiteName: String!
+    private var testDefaults: TestDefaults!
     private var presenter: FakePresenter!
     private var stayAwake: CurrentValueSubject<Bool, Never>!
 
     override func setUp() {
         super.setUp()
-        suiteName = "LampOverlayTests.\(UUID().uuidString)"
-        defaults = UserDefaults(suiteName: suiteName)
+        testDefaults = TestDefaults()
+        defaults = testDefaults.defaults
         presenter = FakePresenter()
         stayAwake = CurrentValueSubject(false)
     }
 
     override func tearDown() {
-        defaults.removePersistentDomain(forName: suiteName)
+        testDefaults.remove()
         super.tearDown()
     }
 

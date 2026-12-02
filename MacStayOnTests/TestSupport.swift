@@ -53,6 +53,44 @@ final class TestSandbox {
     }
 }
 
+/// A throwaway `UserDefaults` for one test, kept in a temporary folder.
+///
+/// A suite with an ordinary name is stored in ~/Library/Preferences, and
+/// `removePersistentDomain` only empties it: the empty file stays. Tests that
+/// made a new suite each time left one file there per test on every run, and
+/// deleting the file afterwards doesn't work either, because the preferences
+/// daemon writes it back when the test process exits.
+///
+/// A suite named by an absolute path is stored at that path instead, so this
+/// one lives in its own temporary folder and `remove()` takes all of it away.
+final class TestDefaults {
+    /// The unique part of the folder's name.
+    let identifier: String
+    let folderURL: URL
+    /// An absolute path. That is what keeps the file out of ~/Library/Preferences.
+    let suiteName: String
+    let defaults: UserDefaults
+
+    var fileURL: URL { URL(fileURLWithPath: suiteName + ".plist") }
+
+    init() {
+        identifier = UUID().uuidString
+        folderURL = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+            .resolvingSymlinksInPath()
+            .appendingPathComponent("MacStayOnTests-defaults-\(identifier)", isDirectory: true)
+        try! FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: true)
+        suiteName = folderURL.appendingPathComponent("defaults").path
+        defaults = UserDefaults(suiteName: suiteName)!
+    }
+
+    func remove() {
+        defaults.removePersistentDomain(forName: suiteName)
+        // Push that through now, so nothing is written once the folder is gone.
+        CFPreferencesAppSynchronize(suiteName as CFString)
+        try? FileManager.default.removeItem(at: folderURL)
+    }
+}
+
 struct ShellResult {
     let status: Int32
     let stdout: String

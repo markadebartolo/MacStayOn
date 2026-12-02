@@ -2,19 +2,20 @@ import XCTest
 
 final class OnboardingTests: XCTestCase {
     private var defaults: UserDefaults!
-    private var suiteName: String!
+    private var testDefaults: TestDefaults!
     private var scratch: URL!
 
     override func setUp() {
         super.setUp()
-        suiteName = "OnboardingTests.\(UUID().uuidString)"
-        defaults = UserDefaults(suiteName: suiteName)
-        scratch = FileManager.default.temporaryDirectory.appendingPathComponent(suiteName, isDirectory: true)
+        testDefaults = TestDefaults()
+        defaults = testDefaults.defaults
+        scratch = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MacStayOnTests-onboarding-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
     }
 
     override func tearDown() {
-        defaults.removePersistentDomain(forName: suiteName)
+        testDefaults.remove()
         try? FileManager.default.removeItem(at: scratch)
         super.tearDown()
     }
