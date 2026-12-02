@@ -71,6 +71,10 @@ final class ParsingTests: XCTestCase {
             "Admin authorization failed — stayed Off."
         )
         XCTAssertEqual(SleepAssertionManager.userFacingEnableFailure("  "), "Admin authorization failed — stayed Off.")
+        // What macOS said when the app was out of file descriptors (1.5.6 and 1.5.8).
+        let lowResources = "MacStayOn ran low on system resources — stayed Off. Quit and reopen MacStayOn, then try again."
+        XCTAssertEqual(SleepAssertionManager.userFacingEnableFailure("An error of type 100024 has occurred."), lowResources)
+        XCTAssertEqual(SleepAssertionManager.userFacingEnableFailure("Unknown error (-1757)"), lowResources)
         XCTAssertEqual(
             SleepAssertionManager.userFacingEnableFailure("disk full"),
             "Couldn't enable Stay Awake — stayed Off. disk full"

@@ -46,6 +46,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             || sleepManager.pendingEnableConfirm || sleepManager.pendingLidOpenChoice
     })
     private var updateGateWatch: AnyCancellable?
+    private var healthTimer: Timer?
+    private var unhealthyReadings = 0
+    private let launchedAt = ProcessInfo.processInfo.systemUptime
     private var isSecondCopy = false
     /// Moon / sun in the menu bar and the panel it opens (also opened from the Dock).
     private(set) var statusMenu: StatusMenuController?
@@ -121,6 +124,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         keyboardShortcut.start()
         // First launch: the walkthrough. After an update: what's new.
         guide.show(launchGuide)
+        startHealthCheck()
+    }
+
+    // MARK: Staying ready
+
+    /// Once a minute, look at the app's own open files and threads (see
+    /// `ResourceHealth`). Costs a few microseconds and starts no helper.
+    private func startHealthCheck() {
+        let timer = Timer(timeInterval: debugForceUnhealthy ? 5 : 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkHealth() }
+        }
+        timer.tolerance = debugForceUnhealthy ? 0 : 10
+        RunLoop.main.add(timer, forMode: .common)
+        healthTimer = timer
+    }
+
+    /// Debug builds only: act as if the app were unhealthy, to try the restart for real.
+    private var debugForceUnhealthy: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "MacStayOnDebugForceUnhealthy")
+        #else
+        return false
+        #endif
+    }
+
+    private func checkHealth() {
+        let reading = ResourceHealth.currentReading()
+        guard ResourceHealth.isUnhealthy(reading) || debugForceUnhealthy else {
+            unhealthyReadings = 0
+            return
+        }
+        unhealthyReadings += 1
+        let defaults = UserDefaults.standard
+        let lastRestart = defaults.object(forKey: ResourceHealth.lastRestartKey) as? Date
+        let isBusy = sleepManager.isEnabled || sleepManager.isAwaitingAdminApproval
+            || sleepManager.pendingEnableConfirm || sleepManager.pendingLidOpenChoice
+            || statusMenu?.isOpen == true || guide.isOpen || updateGate.hasPendingUpdate
+        guard ResourceHealth.shouldRestart(
+            unhealthyReadingsInARow: unhealthyReadings,
+            isBusy: isBusy,
+            uptime: debugForceUnhealthy ? ResourceHealth.minimumUptime : ProcessInfo.processInfo.systemUptime - launchedAt,
+            sinceLastRestart: lastRestart.map { Date().timeIntervalSince($0) }
+        ) else { return }
+
+        let reason = "open files \(reading.openFiles), threads \(reading.threads)"
+        NSLog("MacStayOn: restarting itself to stay ready (%@)", reason)
+        defaults.set(Date(), forKey: ResourceHealth.lastRestartKey)
+        defaults.set(reason, forKey: ResourceHealth.lastRestartReasonKey)
+        // Stay Awake is off and nothing is open, so this changes nothing the user can see.
+        AppMover.relaunch(at: Bundle.main.bundleURL, inBackground: true)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

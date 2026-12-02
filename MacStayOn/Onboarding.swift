@@ -53,6 +53,10 @@ enum LaunchGuideDecider {
 /// Highlights shown on the "updated" screen, newest first.
 enum WhatsNew {
     static let releases: [(version: String, notes: [String])] = [
+        ("1.5.9", [
+            "Fixed: after MacStayOn had been open for a few days, Stay Awake could ask for Touch ID and then not turn on. The background checks that caused it are rebuilt so they can't get stuck or pile up, however long the app stays open or how often the Mac sleeps.",
+            "A new safety net: MacStayOn watches its own health and, if it ever starts to wear down, quietly restarts itself while Stay Awake is off.",
+        ]),
         ("1.5.8", [
             "A cleaner, easier-to-read menu: a small panel right under the moon icon instead of a wide strip. The status card on top is navy when off and amber when on, with the main button inside it.",
             "Settings sit in two groups, While Stay Awake is on and App, with Guide, Updates and Quit at the bottom.",
@@ -174,14 +178,15 @@ struct AppMover {
         process.waitUntilExit()
     }
 
-    /// Open the moved copy once this process has fully exited, then quit.
-    static func relaunch(at url: URL) {
+    /// Open the copy at `url` once this process has fully exited, then quit.
+    /// `inBackground` reopens it without bringing it to the front.
+    static func relaunch(at url: URL, inBackground: Bool = false) {
         let pid = ProcessInfo.processInfo.processIdentifier
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
         process.arguments = [
             "-c",
-            "while /bin/kill -0 \(pid) 2>/dev/null; do /bin/sleep 0.2; done; /usr/bin/open \"$1\"",
+            "while /bin/kill -0 \(pid) 2>/dev/null; do /bin/sleep 0.2; done; /usr/bin/open \(inBackground ? "-g " : "")\"$1\"",
             "macstayon-relaunch",
             url.path,
         ]
