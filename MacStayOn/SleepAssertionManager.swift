@@ -1408,6 +1408,11 @@ final class SleepAssertionManager: ObservableObject {
         if lowered.contains("not authorized") || lowered.contains("authorization") {
             return "Admin authorization failed — stayed Off."
         }
+        // 100024 = "too many open files" from `do shell script`; -1757 = AppleScript
+        // itself could not load. Both mean this process has run out of resources.
+        if lowered.contains("100024") || lowered.contains("-1757") || lowered.contains("too many open files") {
+            return "MacStayOn ran low on system resources — stayed Off. Quit and reopen MacStayOn, then try again."
+        }
         // Prefer a clean prefix; keep a short hint only when it helps.
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {

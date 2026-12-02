@@ -31,6 +31,8 @@ final class GuideWindowController {
     private let autoInstall: (get: () -> Bool, set: (Bool) -> Void)
     let notifications: NotificationPermission
     private var window: NSWindow?
+    /// The guide or the what's-new window is on screen.
+    var isOpen: Bool { window?.isVisible == true }
     private var closeObserver: NSObjectProtocol?
     private var activeObserver: NSObjectProtocol?
 
