@@ -17,7 +17,7 @@ protocol LampPresenting: AnyObject {
 /// the keyboard shortcut, where there is no menu open to look at. A pull chain
 /// drops from under the menu bar, gets a tug, and a warm glow comes on (or
 /// goes out); then it tucks away. It is a signal only: nothing stays on
-/// screen and there is nothing to click.
+/// screen, there is nothing to click, and it makes no sound.
 final class LampOverlayController: ObservableObject {
     static let showLampKey = "macStayOnShowLamp"
 
@@ -178,14 +178,13 @@ final class LampWindowPresenter: LampPresenting {
         after(0.32, token, next)
     }
 
-    /// Chain down (with a slight angle), click at the bottom, spring back and swing.
+    /// Chain down (with a slight angle), then spring back and swing. Silent.
     private func pullChain(_ token: Int, atBottom: @escaping () -> Void) {
         withAnimation(.easeIn(duration: 0.08)) {
             model.pull = 1
             model.sway = -4
         }
         after(0.08, token) {
-            PullChainClick.play()
             atBottom()
             withAnimation(.interpolatingSpring(stiffness: 380, damping: 15)) { self.model.pull = 0 }
             withAnimation(.interpolatingSpring(stiffness: 110, damping: 5)) { self.model.sway = 0 }
@@ -201,11 +200,10 @@ final class LampWindowPresenter: LampPresenting {
         after(0.26, token) { self.orderOut() }
     }
 
-    /// Reduce Motion: no drop or swing, just the glow fading with the click.
+    /// Reduce Motion: no drop or swing, just the glow fading in or out.
     private func fadeConfirmation(_ token: Int, lit: Bool) {
         model.drop = 0
         model.lit = lit ? 0 : 1
-        PullChainClick.play()
         withAnimation(.easeOut(duration: 0.25)) { model.lit = lit ? 1 : 0 }
         after(lit ? Self.holdAfterOn : Self.holdAfterOff, token) {
             withAnimation(.easeIn(duration: 0.25)) { self.model.opacity = 0 }
@@ -279,66 +277,5 @@ private final class LampPanel: NSPanel {
     /// AppKit would push the panel below the menu bar; the chain is meant to run up behind it.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
         frameRect
-    }
-}
-
-// MARK: - Sound
-
-/// The pull-chain switch: a sharp click, then a softer clack as the chain
-/// springs back. Synthesized, so the app ships no audio files.
-enum PullChainClick {
-    private static let sound: NSSound? = {
-        let sound = NSSound(data: wavData())
-        sound?.volume = 0.7
-        return sound
-    }()
-
-    static func play() {
-        guard let sound else { return }
-        sound.stop()
-        sound.play()
-    }
-
-    /// 16-bit mono PCM WAV.
-    static func wavData(sampleRate: Int = 44_100) -> Data {
-        let count = Int(Double(sampleRate) * 0.14)
-        var buffer = [Double](repeating: 0, count: count)
-        var seed: UInt32 = 0x2545_F491
-        func noise() -> Double {
-            seed = seed &* 1_664_525 &+ 1_013_904_223
-            return Double(seed >> 8) / Double(1 << 24) * 2 - 1
-        }
-        func transient(at start: Double, gain: Double, tone: Double, noiseDecay: Double, toneDecay: Double) {
-            let first = Int(start * Double(sampleRate))
-            for i in first..<count {
-                let t = Double(i - first) / Double(sampleRate)
-                buffer[i] += gain * (0.6 * noise() * exp(-t / noiseDecay)
-                    + 0.8 * sin(2 * .pi * tone * t) * exp(-t / toneDecay))
-            }
-        }
-        transient(at: 0, gain: 0.55, tone: 3_200, noiseDecay: 0.0012, toneDecay: 0.004)
-        transient(at: 0, gain: 0.25, tone: 180, noiseDecay: 0.0005, toneDecay: 0.012)
-        transient(at: 0.045, gain: 0.35, tone: 1_800, noiseDecay: 0.002, toneDecay: 0.007)
-
-        let samples = buffer.map { Int16(max(-1, min(1, $0)) * Double(Int16.max)) }
-        let byteCount = samples.count * 2
-        var data = Data()
-        func append<T: FixedWidthInteger>(_ value: T) {
-            withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
-        }
-        data.append(contentsOf: Array("RIFF".utf8))
-        append(UInt32(36 + byteCount))
-        data.append(contentsOf: Array("WAVEfmt ".utf8))
-        append(UInt32(16))           // fmt chunk size
-        append(UInt16(1))            // PCM
-        append(UInt16(1))            // mono
-        append(UInt32(sampleRate))
-        append(UInt32(sampleRate * 2)) // byte rate
-        append(UInt16(2))            // block align
-        append(UInt16(16))           // bits per sample
-        data.append(contentsOf: Array("data".utf8))
-        append(UInt32(byteCount))
-        samples.forEach { append($0) }
-        return data
     }
 }

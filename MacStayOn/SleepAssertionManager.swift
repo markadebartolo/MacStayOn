@@ -351,7 +351,7 @@ final class SleepAssertionManager: ObservableObject {
     func toggleFromKeyboardShortcut() {
         guard !isInertSecondaryInstance, !isActivating else { return }
         if isEnabled {
-            // The app plays the Off sound (the pull-chain click, or a pop).
+            // The app confirms it: the silent glow, or a pop when the glow is hidden.
             setEnabled(false)
             return
         }

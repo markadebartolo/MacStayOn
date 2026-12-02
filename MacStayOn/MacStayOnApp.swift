@@ -116,7 +116,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         keyboardShortcut.onToggle = { [sleepManager, lamp] in
             let wasOn = sleepManager.isEnabled
             sleepManager.toggleFromKeyboardShortcut()
-            // With the glow shown, its pull-chain click is the Off sound.
+            // The glow is the confirmation, and it is silent. Only with the glow
+            // hidden does a shortcut Off play a soft pop, so there is some sign it worked.
             if wasOn, !sleepManager.isEnabled, !lamp.showLamp {
                 NSSound(named: "Pop")?.play()
             }

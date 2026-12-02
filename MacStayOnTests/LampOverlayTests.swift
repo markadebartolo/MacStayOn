@@ -90,20 +90,15 @@ final class LampOverlayTests: XCTestCase {
         XCTAssertEqual(presenter.calls, ["on", "hide", "on"])
     }
 
-    func testPullChainClickIsAValidWav() throws {
-        let data = PullChainClick.wavData()
-        XCTAssertEqual(String(decoding: data.prefix(4), as: UTF8.self), "RIFF")
-        XCTAssertEqual(String(decoding: data[8..<16], as: UTF8.self), "WAVEfmt ")
-        let sampleBytes = data.count - 44
-        XCTAssertEqual(sampleBytes, Int(44_100 * 0.14) * 2)
-        // Header sizes must match the payload or players truncate / reject it.
-        let riffSize = data[4..<8].withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }
-        let dataSize = data[40..<44].withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }
-        XCTAssertEqual(Int(riffSize), 36 + sampleBytes)
-        XCTAssertEqual(Int(dataSize), sampleBytes)
-        let sound = try XCTUnwrap(NSSound(data: data))
-        XCTAssertGreaterThan(sound.duration, 0.1)
-        XCTAssertLessThan(sound.duration, 0.2)
+    /// The confirmation is visual only: no click when Stay Awake turns on or off.
+    func testTheConfirmationPlaysNoSound() throws {
+        let source = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("MacStayOn/LampOverlay.swift")
+        let code = try String(contentsOf: source, encoding: .utf8)
+        for audio in ["NSSound", "AudioServices", "AVAudio", ".play()"] {
+            XCTAssertFalse(code.contains(audio), "LampOverlay.swift should not use \(audio)")
+        }
     }
 
     func testChainGeometryHidesFullyBehindTheMenuBar() {

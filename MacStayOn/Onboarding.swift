@@ -53,6 +53,9 @@ enum LaunchGuideDecider {
 /// Highlights shown on the "updated" screen, newest first.
 enum WhatsNew {
     static let releases: [(version: String, notes: [String])] = [
+        ("1.5.10", [
+            "The glow confirmation is now silent: no click when Stay Awake turns on or off.",
+        ]),
         ("1.5.9", [
             "Fixed: after MacStayOn had been open for a few days, Stay Awake could ask for Touch ID and then not turn on. The background checks that caused it are rebuilt so they can't get stuck or pile up, however long the app stays open or how often the Mac sleeps.",
             "A new safety net: MacStayOn watches its own health and, if it ever starts to wear down, quietly restarts itself while Stay Awake is off.",
