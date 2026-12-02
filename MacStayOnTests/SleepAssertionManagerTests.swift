@@ -67,11 +67,12 @@ private final class FakeSystem {
         try? FileManager.default.removeItem(atPath: flagPath)
     }
 
+    private var testDefaults: [TestDefaults] = []
+
     func makeDefaults() -> UserDefaults {
-        let suiteName = "MacStayOnTests-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defaults.removePersistentDomain(forName: suiteName)
-        return defaults
+        let store = TestDefaults()
+        testDefaults.append(store)
+        return store.defaults
     }
 
     /// When set, the fake admin dialog stays "open" until this is signaled.
@@ -165,6 +166,8 @@ private final class FakeSystem {
 
     func tearDown() {
         killWatchdog()
+        testDefaults.forEach { $0.remove() }
+        testDefaults.removeAll()
         sandbox.remove()
     }
 }
