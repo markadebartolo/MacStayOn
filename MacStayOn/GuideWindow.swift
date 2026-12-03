@@ -750,32 +750,49 @@ private struct MenuBarArt: View {
     }
 }
 
-/// The MacStayOn bar with Stay Awake, then Touch ID.
+/// The top of the menu while off, then Touch ID.
+///
+/// Drawn like the real status card and in the menu's own colors (`Palette`), so
+/// it follows light and dark as the menu does.
 private struct TurnOnArt: View {
     var body: some View {
         HStack(spacing: 18) {
-            HStack(spacing: 10) {
-                ZStack {
-                    Circle().fill(Color(red: 0.22, green: 0.27, blue: 0.38)).frame(width: 30, height: 30)
-                    Image(systemName: "moon.zzz.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("MacStayOn").font(.system(size: 13, weight: .semibold))
-                    Text("OFF").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 9) {
+                    ZStack {
+                        Circle().fill(Color.white.opacity(0.14)).frame(width: 30, height: 30)
+                        Image(systemName: "moon.zzz.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Palette.amber)
+                    }
+                    Text("Normal sleep")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(.white)
+                    Spacer(minLength: 6)
+                    Text("OFF")
+                        .font(.system(size: 9.5, weight: .heavy))
+                        .tracking(0.6)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(Color.white.opacity(0.16)))
                 }
                 HStack(spacing: 6) {
                     Image(systemName: "bolt.fill")
-                    Text("Stay Awake").fontWeight(.semibold)
+                    Text("Stay Awake")
                 }
-                .font(.system(size: 13))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Palette.ink)
+                .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
-                .background(Capsule().fill(GuidePalette.orange))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.amber))
             }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(nsColor: .windowBackgroundColor)))
-            .environment(\.colorScheme, .light)
+            .padding(11)
+            .frame(width: 226)
+            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Palette.navy))
+            .padding(6)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.panel))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.panelEdge, lineWidth: 1))
             Image(systemName: "arrow.right")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.6))

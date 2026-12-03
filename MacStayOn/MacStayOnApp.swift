@@ -785,7 +785,9 @@ private struct FooterButtonStyle: ButtonStyle {
 
 /// Two colors from the app icon, night navy and warm amber, plus neutrals.
 /// Every text color here reads at 5:1 contrast or better on what it sits on.
-private enum Palette {
+/// The menu's colors. The guide's drawing of the menu uses them too, so the
+/// two can't drift apart.
+enum Palette {
     static let navy = Color.dynamic(light: 0x223154, dark: 0x2A3B63)
     static let amber = Color(hex: 0xF6A23C)
     /// Dark brown text on amber.
