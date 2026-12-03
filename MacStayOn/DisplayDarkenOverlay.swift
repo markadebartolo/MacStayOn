@@ -2,7 +2,10 @@ import AppKit
 
 /// Full-screen black cover while Stay Awake keeps the Mac running.
 /// Does **not** allow display sleep — overlays only. Key or click dismisses.
+/// On every display and whichever desktop is showing, full-screen apps included (`OverlayPanel`).
 enum DisplayDarkenOverlay {
+    /// Above the lid-closing flash.
+    static let level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.screenSaverWindow)) + 2)
     private static var windows: [NSWindow] = []
     private static var localMonitor: Any?
     private static var globalMonitor: Any?
@@ -50,22 +53,14 @@ enum DisplayDarkenOverlay {
     }
 
     private static func buildWindows() {
-        var created: [DismissWindow] = []
+        var created: [DismissPanel] = []
         for screen in NSScreen.screens {
-            let win = DismissWindow(
-                contentRect: screen.frame,
-                styleMask: .borderless,
-                backing: .buffered,
-                defer: false
-            )
-            win.isReleasedWhenClosed = false
-            win.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.screenSaverWindow)) + 2)
+            let win = DismissPanel(level: level)
+            win.cover(screen)
             win.isOpaque = true
-            win.hasShadow = false
             win.backgroundColor = .black
             win.ignoresMouseEvents = false
             win.acceptsMouseMovedEvents = true
-            win.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
             win.alphaValue = 1
             win.onDismissRequest = { requestDismiss() }
             win.orderFrontRegardless()
@@ -120,12 +115,12 @@ enum DisplayDarkenOverlay {
         callback?()
     }
 
-    /// Black window that forwards clicks to dismiss.
-    private final class DismissWindow: NSWindow {
+    /// Black panel that dismisses on a click or a key. It takes keyboard focus
+    /// without the app having to come forward.
+    private final class DismissPanel: OverlayPanel {
         var onDismissRequest: (() -> Void)?
 
         override var canBecomeKey: Bool { true }
-        override var canBecomeMain: Bool { true }
 
         override func mouseDown(with event: NSEvent) {
             onDismissRequest?()

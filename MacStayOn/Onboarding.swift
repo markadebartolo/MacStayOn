@@ -53,6 +53,11 @@ enum LaunchGuideDecider {
 /// Highlights shown on the "updated" screen, newest first.
 enum WhatsNew {
     static let releases: [(version: String, notes: [String])] = [
+        ("1.5.11", [
+            "The lid-closing flash and Darken screen now show on whichever desktop you're on. In front of a full-screen app they used to be missing.",
+            "The glow confirmation stays a moment longer if you switch desktops while it plays.",
+            "The guide's picture of the menu now matches the real one: the navy card with the Stay Awake button, in light and dark.",
+        ]),
         ("1.5.10", [
             "The glow confirmation is now silent: no click when Stay Awake turns on or off.",
         ]),

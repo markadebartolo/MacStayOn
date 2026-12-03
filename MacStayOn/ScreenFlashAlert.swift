@@ -1,6 +1,7 @@
 import AppKit
 
 /// Orange screen pulse while the lid is closing past the warn angle — runs until cancelled (lid shut).
+/// On every display and whichever desktop is showing, full-screen apps included (`OverlayPanel`).
 enum ScreenFlashAlert {
     private static var windows: [NSWindow] = []
     private static var isFlashing = false
@@ -8,6 +9,8 @@ enum ScreenFlashAlert {
     private static var pulseToken = 0
     private static var showPhase = true
     private static let logURL = URL(fileURLWithPath: "/tmp/macstayon-lid.log")
+    /// Above everything, the screen saver included.
+    static let level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.screenSaverWindow)) + 1)
 
     static func flashStayAwakeWarning() {
         // Avoid a second main-queue hop when the lid callback is already on main —
@@ -43,20 +46,11 @@ enum ScreenFlashAlert {
         // Paint overlays first so the warn is visible immediately; beep/activate after.
         var created: [NSWindow] = []
         for screen in NSScreen.screens {
-            let win = NSWindow(
-                contentRect: screen.frame,
-                styleMask: .borderless,
-                backing: .buffered,
-                defer: false,
-                screen: screen
-            )
-            win.isReleasedWhenClosed = false
-            win.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.screenSaverWindow)) + 1)
+            let win = OverlayPanel(level: level)
+            win.cover(screen)
             win.isOpaque = false
-            win.hasShadow = false
             win.backgroundColor = NSColor(red: 0.96, green: 0.55, blue: 0.18, alpha: 0.65)
             win.ignoresMouseEvents = true
-            win.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
             win.alphaValue = 1
             win.orderFrontRegardless()
             created.append(win)

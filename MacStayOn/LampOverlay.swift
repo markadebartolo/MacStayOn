@@ -66,8 +66,8 @@ final class LampOverlayController: ObservableObject {
 // MARK: - Window
 
 /// A borderless, click-through panel at the top right of the screen that
-/// floats above full-screen apps and follows every Space. It is only on
-/// screen while a confirmation plays.
+/// floats above full-screen apps and follows every Space (`OverlayPanel`).
+/// It is only on screen while a confirmation plays.
 final class LampWindowPresenter: LampPresenting {
     /// How long the lit glow stays after turning on, before it tucks away.
     static let holdAfterOn: TimeInterval = 1.2
@@ -80,6 +80,12 @@ final class LampWindowPresenter: LampPresenting {
     /// Bumped by every turnOn/turnOff/hide so steps from an older sequence never run.
     private var generation = 0
     private var screenObserver: NSObjectProtocol?
+    private var desktopObserver: NSObjectProtocol?
+    /// Set while the chain hangs there before it goes away: how long that wait
+    /// is and what ends it.
+    private var holding: (duration: TimeInterval, end: () -> Void)?
+    /// Bumped each time the wait starts over, so the earlier wait ends nothing.
+    private var holdSerial = 0
 
     init() {
         screenObserver = NotificationCenter.default.addObserver(
@@ -90,12 +96,33 @@ final class LampWindowPresenter: LampPresenting {
             guard let self, self.panel?.isVisible == true else { return }
             self.layoutPanel()
         }
+        desktopObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.activeDesktopChanged()
+        }
     }
 
     deinit {
         if let screenObserver {
             NotificationCenter.default.removeObserver(screenObserver)
         }
+        if let desktopObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(desktopObserver)
+        }
+    }
+
+    /// The user moved to another desktop (a swipe, a full-screen app) while the
+    /// confirmation is up. The panel is on every desktop already, but the
+    /// confirmation was timed for someone watching from the start and may be
+    /// nearly over on arrival — typically a swipe right after Touch ID. Start
+    /// the wait again so it gets its full time where the user now is.
+    private func activeDesktopChanged() {
+        guard panel?.isVisible == true, let holding else { return }
+        panel?.orderFrontRegardless()
+        hold(holding.duration, generation, then: holding.end)
     }
 
     private var reduceMotion: Bool {
@@ -117,8 +144,8 @@ final class LampWindowPresenter: LampPresenting {
                 }
                 self.after(0.11, token) {
                     withAnimation(.easeOut(duration: 0.18)) { self.model.lit = 1 }
+                    self.hold(Self.holdAfterOn, token) { self.tuckAway(token) }
                 }
-                self.after(0.11 + Self.holdAfterOn, token) { self.tuckAway(token) }
             }
         }
     }
@@ -134,13 +161,14 @@ final class LampWindowPresenter: LampPresenting {
         dropChain(token) {
             self.pullChain(token) {
                 withAnimation(.easeIn(duration: 0.12)) { self.model.lit = 0 }
-                self.after(Self.holdAfterOff, token) { self.tuckAway(token) }
+                self.hold(Self.holdAfterOff, token) { self.tuckAway(token) }
             }
         }
     }
 
     func hide() {
         generation &+= 1
+        holding = nil
         let token = generation
         guard panel?.isVisible == true else { return }
         withAnimation(.easeIn(duration: 0.2)) { model.opacity = 0 }
@@ -152,6 +180,7 @@ final class LampWindowPresenter: LampPresenting {
     /// Starts a new confirmation, cancelling any step still pending from the last one.
     private func begin() -> Int {
         generation &+= 1
+        holding = nil
         layoutPanel()
         if panel?.isVisible != true || model.opacity < 0.01 {
             // Start with the chain drawn up behind the menu bar and no glow.
@@ -205,9 +234,22 @@ final class LampWindowPresenter: LampPresenting {
         model.drop = 0
         model.lit = lit ? 0 : 1
         withAnimation(.easeOut(duration: 0.25)) { model.lit = lit ? 1 : 0 }
-        after(lit ? Self.holdAfterOn : Self.holdAfterOff, token) {
+        hold(lit ? Self.holdAfterOn : Self.holdAfterOff, token) {
             withAnimation(.easeIn(duration: 0.25)) { self.model.opacity = 0 }
             self.after(0.3, token) { self.orderOut() }
+        }
+    }
+
+    /// Leave the confirmation up for `duration`, then run `end`. Starts over if
+    /// the user lands on another desktop meanwhile (`activeDesktopChanged`).
+    private func hold(_ duration: TimeInterval, _ token: Int, then end: @escaping () -> Void) {
+        holding = (duration, end)
+        holdSerial &+= 1
+        let serial = holdSerial
+        after(duration, token) {
+            guard self.holdSerial == serial else { return }
+            self.holding = nil
+            end()
         }
     }
 
@@ -219,6 +261,7 @@ final class LampWindowPresenter: LampPresenting {
     }
 
     private func orderOut() {
+        holding = nil
         panel?.orderOut(nil)
         model.opacity = 0
         model.lit = 0
@@ -248,34 +291,12 @@ final class LampWindowPresenter: LampPresenting {
     }
 
     private static func makePanel() -> NSPanel {
-        let panel = LampPanel(
-            contentRect: .zero,
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false
-        )
-        panel.isReleasedWhenClosed = false
+        let panel = OverlayPanel(level: .floating)
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = false
-        panel.level = .floating
-        panel.hidesOnDeactivate = false
-        panel.isMovable = false
-        panel.animationBehavior = .none
         // A signal only: every click goes straight through to what's underneath.
         panel.ignoresMouseEvents = true
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.setAccessibilityElement(false)
         return panel
-    }
-}
-
-private final class LampPanel: NSPanel {
-    override var canBecomeKey: Bool { false }
-    override var canBecomeMain: Bool { false }
-
-    /// AppKit would push the panel below the menu bar; the chain is meant to run up behind it.
-    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
-        frameRect
     }
 }
